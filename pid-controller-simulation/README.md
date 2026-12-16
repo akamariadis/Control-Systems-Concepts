@@ -40,7 +40,7 @@ $$
 
 ---
 
-### 2. Continuous PID Controller
+### Continuous PID Controller
 
 The controller seeks to drive the tracking error $e(t)$ between the target reference setpoint $r(t)$ and the measured cart position $x(t)$ to zero:
 
@@ -69,7 +69,7 @@ $$
 
 ---
 
-### 3. Discrete-Time Controller Realization
+### Discrete-Time Controller Realization
 
 For digital simulation over a fixed sampling period $\Delta t = t_k - t_{k-1}$ at discrete step index $k \in \{0, 1, 2, \dots, N\}$, the controller is initialized with $u_{i,-1} = 0$ and $x_{-1} = x_0$ (ensuring $u_{d,0} = 0$). The continuous operators are approximated via finite difference equations:
 
@@ -109,7 +109,7 @@ $$
 
 ---
 
-### 4. Actuator Saturation & Anti-Windup
+### Actuator Saturation & Anti-Windup
 
 Physical motors and actuators are bounded by maximum hardware force limits $\pm U_{\max}$ (where $U_{\min} = -U_{\max}$). The raw controller command $u_k$ passes through a non-linear saturation block before reaching the plant:
 
@@ -155,7 +155,7 @@ $$
 
 ---
 
-### 5. Numerical Integration (RK4)
+### Numerical Integration (RK4)
 
 Rather than relying on first order Forward Euler integration which has a per-step local truncation error of $\mathcal{O}(\Delta t^2)$, a global accumulated error of $\mathcal{O}(\Delta t)$, and can inject artificial energy into oscillatory systems the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
 
