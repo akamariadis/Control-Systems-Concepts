@@ -1,65 +1,3 @@
-# 1D Cart PID Feedback Controller Simulation
-
-A Python simulation of a PID feedback loop, controlling a second order dynamical plant (1D cart with viscous friction). Built from first principles using Runge-Kutta 4th Order (RK4) numerical integration and discrete time anti-windup control.
-
-![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
-![Python Version](https://img.shields.io/badge/python-3.9%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-
----
-
-## Table of Contents
-- [Overview](#overview)
-- [System Architecture](#system-architecture)
-- [Mathematical Formulation](#mathematical-formulation)
-  - [Plant Dynamics (1D Cart)](#1-plant-dynamics-1d-cart)
-  - [Continuous PID Controller](#2-continuous-pid-controller)
-  - [Discrete-Time Controller Realization](#3-discrete-time-controller-realization)
-  - [Actuator Saturation & Anti-Windup](#4-actuator-saturation--anti-windup)
-  - [Numerical Integration (RK4)](#5-numerical-integration-rk4)
-- [Running Simulations](#running-simulations)
-  - [Step Response Analysis](#step-response-analysis)
-  - [Tuning Profile Comparison](#tuning-profile-comparison)
-- [Unit Testing](#unit-testing)
-
----
-
-## Overview
-
-Controlling physical systems requires continuous error mitigation under real-world constraints such as physical inertia, viscous air/contact damping, and finite actuator effort. 
-
-This repository models:
-1. **The Physical Plant:** A translational mass-damper system governed by Newton's second law.
-2. **The Controller:** A discrete-time PID algorithm with numerical derivative-kick mitigation and dynamic anti-windup clamping.
-3. **The Numerical Engine:** A 4th-order Runge-Kutta integration solver avoiding the truncation instability common in single-step Euler approximation.
-
----
-
-## System Architecture
-
-```text
-                  +-----------------------------------------------+
-                  |                   Controller                  |
-                  |                                               |
-  r(t)        e(t)|   +----+     u_p(t)                           |
-Setpoint --->(+)--+-->| Kp |-----------------------(+)            |
-              ^ -     +----+                        |             |  u_sat(t)    +-------------+     x(t)
-              |   |                                 |             |  Force (N)   | Plant       |  Position (m)
-              |   |   +----+  Integrator   u_i(t)   |             +------------->| 1D Cart     |--------+--->
-              |   +-->| Ki |--[Anti-Windup]-------->(+)--->[ Clamp ]             | m*x'' + b*x'|        |
-              |   |   +----+                        |      [Limits ]             +-------------+        |
-              |   |                                 |                                                   |
-              |   |   +----+  Derivative   u_d(t)   |                                                   |
-              |   +-->| Kd |--[de(t)/dt]----------->(+)                                                 |
-              |       +----+                                                                            |
-              |                                                                                         |
-              +-----------------------------------------------------------------------------------------+
-                                                  Feedback (Sensor)
-
-```
-
----
-
 ## Mathematical Formulation
 
 ### 1. Plant Dynamics (1D Cart)
@@ -71,12 +9,12 @@ m\ddot{x}(t) + b\dot{x}(t) = F(t)
 $$
 
 Where:
-* $x(t)$ is the cart position ($\text{m}$)
-* $\dot{x}(t) = v(t)$ is the cart velocity ($\text{m/s}$)
-* $\ddot{x}(t) = a(t)$ is the cart acceleration ($\text{m/s}^2$)
-* $m$ is the payload mass ($\text{kg}$)
-* $b$ is the viscous damping coefficient ($\text{N}\cdot\text{s/m}$)
-* $F(t) = u_{\text{sat}}(t)$ is the saturated control force applied to the cart ($\text{N}$)
+- $x(t)$ is the cart position ($\text{m}$)
+- $\dot{x}(t) = v(t)$ is the cart velocity ($\text{m/s}$)
+- $\ddot{x}(t) = a(t)$ is the cart acceleration ($\text{m/s}^2$)
+- $m$ is the payload mass ($\text{kg}$)
+- $b$ is the viscous damping coefficient ($\text{N}\cdot\text{s/m}$)
+- $F(t) = u_{\text{sat}}(t)$ is the saturated control force applied to the cart ($\text{N}$)
 
 **State-Space Representation**
 
@@ -117,9 +55,9 @@ u(t) = K_p e(t) + K_i \int_{0}^{t} e(\tau)\,d\tau + K_d \frac{de(t)}{dt}
 $$
 
 Where:
-* $K_p$ is the Proportional gain ($\text{N/m}$), providing restoring force proportional to current error.
-* $K_i$ is the Integral gain ($\text{N}/(\text{m}\cdot\text{s})$), eliminating steady-state offset by accumulating past error.
-* $K_d$ is the Derivative gain ($\text{N}\cdot\text{s/m}$), injecting artificial damping based on the rate of error change.
+- $K_p$ is the Proportional gain ($\text{N/m}$), providing restoring force proportional to current error.
+- $K_i$ is the Integral gain ($\text{N}/(\text{m}\cdot\text{s})$), eliminating steady-state offset by accumulating past error.
+- $K_d$ is the Derivative gain ($\text{N}\cdot\text{s/m}$), injecting artificial damping based on the rate of error change.
 
 **Derivative-on-Measurement (Derivative Kick Mitigation)**
 
@@ -133,7 +71,7 @@ $$
 
 ### 3. Discrete-Time Controller Realization
 
-For digital simulation over a fixed sampling period $\Delta t = t_k - t_{k-1}$ at discrete step index $k \in \{0, 1, 2, \dots, N\}$, the continuous operators are approximated via finite difference equations:
+For digital simulation over a fixed sampling period $\Delta t = t_k - t_{k-1}$ at discrete step index $k \in \{0, 1, 2, \dots, N\}$, the controller is initialized with $u_{i,-1} = 0$ and $x_{-1} = x_0$ (ensuring $u_{d,0} = 0$). The continuous operators are approximated via finite difference equations:
 
 **Tracking Error:**
 
@@ -147,23 +85,27 @@ $$
 u_{p,k} = K_p e_k
 $$
 
-**Integral Term (Forward Euler Approximation):**
+**Integral Term (Backward Euler Approximation):**
 
 $$
 u_{i,k} = u_{i,k-1} + K_i e_k \Delta t
 $$
 
-**Derivative Term (Backward Finite Difference):**
+**Derivative Term (Derivative-on-Measurement, Backward Finite Difference):**
 
 $$
-u_{d,k} = K_d \left( \frac{e_k - e_{k-1}}{\Delta t} \right)
+u_{d,k} = -K_d \left( \frac{x_k - x_{k-1}}{\Delta t} \right)
 $$
+
+*(In simulations with direct velocity feedback, $u_{d,k} = -K_d \dot{x}_k$ may be used instead.)*
 
 **Total Unconstrained Control Output:**
 
 $$
 u_k = u_{p,k} + u_{i,k} + u_{d,k}
 $$
+
+*(When conditional anti-windup is enabled in Section 4, the integral and total output above serve as tentative pre-clamping values $\tilde{u}_{i,k}$ and $\tilde{u}_k$.)*
 
 ---
 
@@ -172,7 +114,7 @@ $$
 Physical motors and actuators are bounded by maximum hardware force limits $\pm U_{\max}$ (where $U_{\min} = -U_{\max}$). The raw controller command $u_k$ passes through a non-linear saturation block before reaching the plant:
 
 $$
-u_{\text{sat},k} = \max\left(U_{\min}, \, \min\left(U_{\max}, \, u_k\right)\right)
+u_{\text{sat},k} = \text{sat}(u_k) = \max\left(U_{\min}, \, \min\left(U_{\max}, \, u_k\right)\right)
 $$
 
 Which expands piecewise to:
@@ -183,15 +125,29 @@ $$
 
 **Conditional Integration (Anti-Windup Clamping)**
 
-When $u_k$ exceeds the physical limits ($u_k \neq u_{\text{sat},k}$), the actuator saturates and the feedback loop effectively opens. Without mitigation, persistent tracking error causes the integral accumulator $u_{i,k}$ to wind up to massive values, inducing severe overshoot and lag.
+When the command exceeds the physical limits, the actuator saturates and the feedback loop effectively opens. Without mitigation, persistent tracking error causes the integral accumulator $u_{i,k}$ to wind up to large values, inducing severe overshoot and lag.
 
-To prevent windup, conditional clamping freezes the integral update whenever the actuator is saturated and the current error pushes deeper into saturation:
+To prevent windup without introducing an algebraic loop between $u_k$ and $u_{i,k}$, the update is split into a tentative step and a final clamped step (assuming $K_i > 0$):
+
+1. Compute the tentative integral term, unconstrained output, and saturated output:
 
 $$
-u_{i,k} = \begin{cases} u_{i,k-1} & \text{if } (u_k \neq u_{\text{sat},k}) \text{ and } (\text{sgn}(e_k) = \text{sgn}(u_k)) \\ u_{i,k-1} + K_i e_k \Delta t & \text{otherwise} \end{cases}
+\tilde{u}_{i,k} = u_{i,k-1} + K_i e_k \Delta t, \qquad \tilde{u}_k = u_{p,k} + \tilde{u}_{i,k} + u_{d,k}, \qquad \tilde{u}_{\text{sat},k} = \text{sat}(\tilde{u}_k)
 $$
 
-Alternatively, under **Static Integrator Clamping**, the accumulated integral term is directly bounded to the actuator limits:
+2. Freeze the integral accumulator if the tentative command saturates and the current error pushes deeper into saturation:
+
+$$
+u_{i,k} = \begin{cases} u_{i,k-1} & \text{if } (\tilde{u}_k \neq \tilde{u}_{\text{sat},k}) \text{ and } \left(\text{sgn}(e_k) = \text{sgn}(\tilde{u}_k - \tilde{u}_{\text{sat},k})\right) \\ \tilde{u}_{i,k} & \text{otherwise} \end{cases}
+$$
+
+3. Compute the final control command and apply actuator saturation:
+
+$$
+u_k = u_{p,k} + u_{i,k} + u_{d,k}, \qquad u_{\text{sat},k} = \text{sat}(u_k)
+$$
+
+Alternatively, under **Static Integrator Clamping**, the accumulated integral term is directly bounded to the actuator limits before forming $u_k$ and $u_{\text{sat},k}$:
 
 $$
 u_{i,k} = \max\left(U_{\min}, \, \min\left(U_{\max}, \, u_{i,k-1} + K_i e_k \Delta t\right)\right)
@@ -201,7 +157,7 @@ $$
 
 ### 5. Numerical Integration (RK4)
 
-Rather than relying on first-order Forward Euler integration, which accumulates local truncation error of $\mathcal{O}(\Delta t^2)$ and injects artificial energy into oscillatory systems, the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
+Rather than relying on first-order Forward Euler integration—which has a per-step local truncation error of $\mathcal{O}(\Delta t^2)$, a global accumulated error of $\mathcal{O}(\Delta t)$, and can inject artificial energy into oscillatory systems—the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
 
 Assuming a Zero-Order Hold (ZOH) on the saturated control input $u_{\text{sat},k}$ across the time interval $[t_k, t_k + \Delta t]$, RK4 evaluates the state derivative $\mathbf{f}(\mathbf{x}, u_{\text{sat}})$ at four intermediate trial points:
 
@@ -227,50 +183,4 @@ $$
 \mathbf{x}_{k+1} = \mathbf{x}_k + \frac{\Delta t}{6}\left(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4\right)
 $$
 
-This yields a local truncation error of $\mathcal{O}(\Delta t^5)$ and a global accumulated error of $\mathcal{O}(\Delta t^4)$, ensuring accurate continuous-time physics emulation even under stiff PID gains.
-
----
-
-## Running Simulations
-
-Ensure you have Python 3.9+ installed along with `numpy` and `matplotlib`. Install requirements using:
-
-```bash
-pip install -r requirements.txt
-```
-
-### Step Response Analysis
-To execute a standard step response simulation from $x = 0$ to a target position of $x = 10$, run the main script:
-
-```bash
-python main.py --mode step
-```
-
-This generates a plot showing the cart's position, velocity, and applied control force over time, explicitly illustrating the actuator saturation limits and settling time.
-
-### Tuning Profile Comparison
-To visualize how different PID constants affect the system, run the comparison mode:
-
-```bash
-python main.py --mode compare
-```
-
-This generates an overlaid step-response chart demonstrating three classical tuning regimes:
-* **Overdamped:** High $K_d$, sluggish response with zero overshoot.
-* **Critically Damped:** Optimal balance, fastest approach without oscillation.
-* **Underdamped:** High $K_p$ and $K_i$, aggressive response with visible ringing and overshoot.
-
----
-
-## Unit Testing
-
-The repository uses `pytest` to validate numerical accuracy and controller logic. The test suite verifies:
-* **Zero-State Stability:** Zero error yields zero control output.
-* **Windup Mitigation:** Integrator values correctly clamp when simulated bounds are exceeded.
-* **RK4 Precision:** Physics engine matches analytical solutions for unforced decay under viscous friction.
-
-Run the test suite via:
-
-```bash
-pytest tests/
-```
+This yields a local truncation error of $\mathcal{O}(\Delta t^5)$ and a global accumulated error of $\mathcal{O}(\Delta t^4)$, ensuring accurate open-loop plant integration between ZOH control updates provided $\Delta t$ is small relative to both the plant time constant $m/b$ and the closed-loop controller bandwidth.
