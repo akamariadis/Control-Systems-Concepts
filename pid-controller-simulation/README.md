@@ -157,7 +157,7 @@ $$
 
 ### 5. Numerical Integration (RK4)
 
-Rather than relying on first order Forward Euler integration—which has a per-step local truncation error of $\mathcal{O}(\Delta t^2)$, a global accumulated error of $\mathcal{O}(\Delta t)$, and can inject artificial energy into oscillatory systems the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
+Rather than relying on first order Forward Euler integration which has a per-step local truncation error of $\mathcal{O}(\Delta t^2)$, a global accumulated error of $\mathcal{O}(\Delta t)$, and can inject artificial energy into oscillatory systems the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
 
 Assuming a Zero-Order Hold (ZOH) on the saturated control input $u_{\text{sat},k}$ across the time interval $[t_k, t_k + \Delta t]$, RK4 evaluates the state derivative $\mathbf{f}(\mathbf{x}, u_{\text{sat}})$ at four intermediate trial points:
 
