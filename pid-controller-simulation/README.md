@@ -1,8 +1,8 @@
 ## Mathematical Formulation
 
-### 1. Plant Dynamics (1D Cart)
+### Plant Dynamics (1D Cart)
 
-The physical system models a 1D cart of mass $m$ experiencing linear viscous damping $b$, driven by an external horizontal actuator force $F(t)$. By Newton's Second Law of Motion, the governing second-order differential equation is:
+The physical system models a 1D cart of mass $m$ experiencing linear viscous damping $b$, driven by an external horizontal actuator force $F(t)$. By Newton's Second Law of Motion, the governing second order differential equation is:
 
 $$
 m\ddot{x}(t) + b\dot{x}(t) = F(t)
@@ -18,7 +18,7 @@ Where:
 
 **State-Space Representation**
 
-To solve the dynamics numerically using standard ODE solvers, the second-order differential equation is reduced to a system of two coupled first-order differential equations. Defining the state vector as $\mathbf{x}(t) = [x(t), \dot{x}(t)]^T$, the continuous-time state-space derivative is:
+To solve the dynamics numerically using standard ODE solvers, the second order differential equation is reduced to a system of two coupled first-order differential equations. Defining the state vector as $\mathbf{x}(t) = [x(t), \dot{x}(t)]^T$, the continuous-time state-space derivative is:
 
 $$
 \dot{\mathbf{x}}(t) = \mathbf{f}(\mathbf{x}(t), u_{\text{sat}}(t)) = \begin{bmatrix} \dot{x}(t) \\ \ddot{x}(t) \end{bmatrix} = \begin{bmatrix} \dot{x}(t) \\ \frac{1}{m}\left(u_{\text{sat}}(t) - b\dot{x}(t)\right) \end{bmatrix}
@@ -32,7 +32,7 @@ $$
 
 **Laplace Transfer Function**
 
-Taking the Laplace transform assuming zero initial conditions yields the open-loop plant transfer function $G(s)$ from input force $F(s)$ to output position $X(s)$:
+Taking the Laplace transform assuming zero initial conditions yields the open loop plant transfer function $G(s)$ from input force $F(s)$ to output position $X(s)$:
 
 $$
 G(s) = \frac{X(s)}{F(s)} = \frac{1}{ms^2 + bs} = \frac{1}{s(ms + b)}
@@ -48,7 +48,7 @@ $$
 e(t) = r(t) - x(t)
 $$
 
-The ideal parallel continuous-time PID control law computes the unconstrained control effort $u(t)$ as the sum of Proportional ($u_p$), Integral ($u_i$), and Derivative ($u_d$) terms:
+The ideal parallel continuous time PID control law computes the unconstrained control effort $u(t)$ as the sum of Proportional ($u_p$), Integral ($u_i$), and Derivative ($u_d$) terms:
 
 $$
 u(t) = K_p e(t) + K_i \int_{0}^{t} e(\tau)\,d\tau + K_d \frac{de(t)}{dt}
@@ -56,7 +56,7 @@ $$
 
 Where:
 - $K_p$ is the Proportional gain ($\text{N/m}$), providing restoring force proportional to current error.
-- $K_i$ is the Integral gain ($\text{N}/(\text{m}\cdot\text{s})$), eliminating steady-state offset by accumulating past error.
+- $K_i$ is the Integral gain ($\text{N}/(\text{m}\cdot\text{s})$), eliminating steady state offset by accumulating past error.
 - $K_d$ is the Derivative gain ($\text{N}\cdot\text{s/m}$), injecting artificial damping based on the rate of error change.
 
 **Derivative-on-Measurement (Derivative Kick Mitigation)**
@@ -105,7 +105,7 @@ $$
 u_k = u_{p,k} + u_{i,k} + u_{d,k}
 $$
 
-*(When conditional anti-windup is enabled in Section 4, the integral and total output above serve as tentative pre-clamping values $\tilde{u}_{i,k}$ and $\tilde{u}_k$.)*
+*(When conditional anti windup is enabled in Section 4, the integral and total output above serve as tentative pre clamping values $\tilde{u}_{i,k}$ and $\tilde{u}_k$.)*
 
 ---
 
@@ -157,7 +157,7 @@ $$
 
 ### 5. Numerical Integration (RK4)
 
-Rather than relying on first-order Forward Euler integration—which has a per-step local truncation error of $\mathcal{O}(\Delta t^2)$, a global accumulated error of $\mathcal{O}(\Delta t)$, and can inject artificial energy into oscillatory systems—the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
+Rather than relying on first order Forward Euler integration—which has a per-step local truncation error of $\mathcal{O}(\Delta t^2)$, a global accumulated error of $\mathcal{O}(\Delta t)$, and can inject artificial energy into oscillatory systems the plant dynamics are propagated using the classical **4th-Order Runge-Kutta (RK4)** solver.
 
 Assuming a Zero-Order Hold (ZOH) on the saturated control input $u_{\text{sat},k}$ across the time interval $[t_k, t_k + \Delta t]$, RK4 evaluates the state derivative $\mathbf{f}(\mathbf{x}, u_{\text{sat}})$ at four intermediate trial points:
 
@@ -183,4 +183,4 @@ $$
 \mathbf{x}_{k+1} = \mathbf{x}_k + \frac{\Delta t}{6}\left(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4\right)
 $$
 
-This yields a local truncation error of $\mathcal{O}(\Delta t^5)$ and a global accumulated error of $\mathcal{O}(\Delta t^4)$, ensuring accurate open-loop plant integration between ZOH control updates provided $\Delta t$ is small relative to both the plant time constant $m/b$ and the closed-loop controller bandwidth.
+This yields a local truncation error of $\mathcal{O}(\Delta t^5)$ and a global accumulated error of $\mathcal{O}(\Delta t^4)$, ensuring accurate open loop plant integration between ZOH control updates provided $\Delta t$ is small relative to both the plant time constant $m/b$ and the closed-loop controller bandwidth.
