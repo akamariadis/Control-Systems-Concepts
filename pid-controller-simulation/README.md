@@ -1,3 +1,23 @@
+# 1D Cart PID Feedback Controller Simulation
+
+A Python simulation of a discrete PID controller driving a 1D cart with viscous friction, using RK4 integration and anti-windup.
+
+## Running
+
+Run these commands from the `pid-controller-simulation/` folder:
+
+```bash
+pip install numpy matplotlib
+
+python -m simulations.step_response     # single step response
+python -m simulations.compare_tunings   # compare PID tunings
+python -m unittest                      # run the tests
+```
+
+Each simulation also saves its plot as a PNG in the current folder.
+
+---
+
 ## Mathematical Formulation
 
 ### Plant Dynamics (1D Cart)

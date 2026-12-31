@@ -13,8 +13,8 @@ def compare_tunings():
     tuning_profiles = [
         {"name": "P-Only (Kp=15, Ki=0, Kd=0)", "kp": 15.0, "ki": 0.0, "kd": 0.0, "color": "#d62728"},
         {"name": "Underdamped (Kp=40, Ki=20, Kd=1)", "kp": 40.0, "ki": 20.0, "kd": 1.0, "color": "#ff7f0e"},
-        {"name": "Overdamped (Kp=12, Ki=2, Kd=8)", "kp": 12.0, "ki": 2.0, "kd": 8.0, "color": "#2ca02c"},
-        {"name": "Well-Tuned (Kp=28, Ki=14, Kd=6)", "kp": 28.0, "ki": 14.0, "kd": 6.0, "color": "#1f77b4"},
+        {"name": "Overdamped (Kp=12, Ki=0, Kd=8)", "kp": 12.0, "ki": 0.0, "kd": 8.0, "color": "#2ca02c"},
+        {"name": "Well-Tuned (Kp=28, Ki=0, Kd=12)", "kp": 28.0, "ki": 0.0, "kd": 12.0, "color": "#1f77b4"},
     ]
 
     fig, (ax_pos, ax_force) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)

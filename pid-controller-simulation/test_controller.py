@@ -1,6 +1,5 @@
 import unittest
-from pid.controller import PIDController
-from pid.plant import Cart1DPlant
+from pid import Cart1DPlant, PIDController
 
 
 class TestPIDController(unittest.TestCase):
@@ -29,14 +28,30 @@ class TestPIDController(unittest.TestCase):
         out_steady = pid.update(setpoint=5.0, measured_value=0.0, dt=0.1)
         self.assertAlmostEqual(out_steady, 0.0)
 
+        # A later setpoint change must not produce a kick either
+        out_changed = pid.update(setpoint=8.0, measured_value=0.0, dt=0.1)
+        self.assertAlmostEqual(out_changed, 0.0)
+
+    def test_derivative_opposes_motion(self):
+        pid = PIDController(kp=0.0, ki=0.0, kd=2.0)
+        pid.update(setpoint=5.0, measured_value=0.0, dt=0.1)
+        # measurement rises by 0.5 in 0.1 s -> output = -2.0 * 5.0 = -10.0
+        output = pid.update(setpoint=5.0, measured_value=0.5, dt=0.1)
+        self.assertAlmostEqual(output, -10.0)
+
     def test_output_saturation_and_anti_windup(self):
         pid = PIDController(kp=10.0, ki=10.0, kd=0.0, output_limits=(-15.0, 15.0))
-        # Large error forces saturation
-        output = pid.update(setpoint=10.0, measured_value=0.0, dt=1.0)
-        self.assertEqual(output, 15.0)
+        # A sustained large error keeps the actuator saturated
+        for _ in range(100):
+            output = pid.update(setpoint=10.0, measured_value=0.0, dt=1.0)
+            self.assertEqual(output, 15.0)
 
-        # Anti-windup check: integral accumulator should not increase unboundedly
-        self.assertLessEqual(pid._integral, 10.0)
+        # The integral must not have wound up during saturation
+        self.assertLessEqual(abs(pid._integral), 10.0)
+
+        # The output must leave saturation as soon as the error reverses
+        output = pid.update(setpoint=10.0, measured_value=10.5, dt=0.1)
+        self.assertLess(output, 0.0)
 
 
 class TestCartPlant(unittest.TestCase):

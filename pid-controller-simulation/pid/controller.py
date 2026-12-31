@@ -14,13 +14,13 @@ class PIDController:
         self.lower_limit, self.upper_limit = output_limits
 
         self._integral = 0.0
-        self._prev_error = 0.0
+        self._prev_measurement = 0.0
         self._first_run = True
 
     def reset(self) -> None:
         """Reset internal accumulator and derivative history."""
         self._integral = 0.0
-        self._prev_error = 0.0
+        self._prev_measurement = 0.0
         self._first_run = True
 
     def update(self, setpoint: float, measured_value: float, dt: float) -> float:
@@ -37,14 +37,14 @@ class PIDController:
         self._integral += error * dt
         i_term = self.ki * self._integral
 
-        # Derivative term
+        # Derivative on measurement: setpoint changes cause no derivative kick
         if self._first_run:
             d_term = 0.0
             self._first_run = False
         else:
-            d_term = self.kd * (error - self._prev_error) / dt
+            d_term = -self.kd * (measured_value - self._prev_measurement) / dt
 
-        self._prev_error = error
+        self._prev_measurement = measured_value
 
         # Compute raw output and apply actuator limits
         raw_output = p_term + i_term + d_term
